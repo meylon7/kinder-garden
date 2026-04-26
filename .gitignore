@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+*/node_modules/
+
+# build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# env
+.env
+.env.local
+.env.*.local
