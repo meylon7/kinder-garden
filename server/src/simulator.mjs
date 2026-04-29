@@ -6,7 +6,7 @@ import { CAMERAS, EVENT_SCHEDULE, EVENT_TYPES, KINDERGARTEN, PIPELINE_TIMING, ne
 import { addEvent, nextEventNumber, setCameraStatus, updateEvent } from './store.mjs';
 import { mulberry32, hashSeed } from './prng.mjs';
 
-const startedAt = Date.now();
+let startedAt = Date.now();
 const activeByCameraId = new Map(); // cameraId -> activeEvent (for frame rendering)
 const sentWhatsApps = []; // newest first
 
@@ -138,6 +138,16 @@ function layer2ReasoningFor(typeId, confidence) {
 
 let intervalId = null;
 const fired = new Set();
+
+export function resetSimulator() {
+  if (intervalId) clearInterval(intervalId);
+  intervalId = null;
+  fired.clear();
+  activeByCameraId.clear();
+  sentWhatsApps.splice(0);
+  startedAt = Date.now();
+  startSimulator();
+}
 
 export function startSimulator() {
   if (intervalId) return;

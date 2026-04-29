@@ -2,16 +2,22 @@ import type { Camera, Kindergarten, SafetyEvent, WhatsAppMessage } from './types
 
 const base = '/api';
 
+export async function fetchKindergartens(): Promise<Kindergarten[]> {
+  return (await fetch(`${base}/kindergartens`)).json();
+}
+
 export async function fetchKindergarten(): Promise<Kindergarten> {
   return (await fetch(`${base}/kindergarten`)).json();
 }
 
-export async function fetchCameras(): Promise<Camera[]> {
-  return (await fetch(`${base}/cameras`)).json();
+export async function fetchCameras(kg?: string): Promise<Camera[]> {
+  const url = kg ? `${base}/cameras?kg=${kg}` : `${base}/cameras`;
+  return (await fetch(url)).json();
 }
 
-export async function fetchEvents(): Promise<SafetyEvent[]> {
-  return (await fetch(`${base}/events`)).json();
+export async function fetchEvents(kg?: string): Promise<SafetyEvent[]> {
+  const url = kg ? `${base}/events?kg=${kg}` : `${base}/events`;
+  return (await fetch(url)).json();
 }
 
 export async function fetchWhatsApps(): Promise<WhatsAppMessage[]> {
@@ -29,6 +35,10 @@ export async function sendFeedback(
     body: JSON.stringify({ decision, note }),
   });
   return res.json();
+}
+
+export async function resetSystem(): Promise<{ ok: boolean }> {
+  return (await fetch(`${base}/reset`, { method: 'POST' })).json();
 }
 
 export function thumbnailUrl(cameraId: string, tickHint: number): string {

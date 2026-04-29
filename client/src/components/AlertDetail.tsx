@@ -16,6 +16,7 @@ function fmt(ts: number | null) {
 export function AlertDetail({ event, onClose, onUpdate }: Props) {
   const [tick, setTick] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     const id = setInterval(() => setTick(t => t + 1), 2000);
@@ -32,7 +33,7 @@ export function AlertDetail({ event, onClose, onUpdate }: Props) {
   async function handleFeedback(decision: 'approved' | 'rejected') {
     setSubmitting(true);
     try {
-      const updated = await sendFeedback(event.id, decision);
+      const updated = await sendFeedback(event.id, decision, note || undefined);
       onUpdate(updated);
     } finally {
       setSubmitting(false);
@@ -125,28 +126,45 @@ export function AlertDetail({ event, onClose, onUpdate }: Props) {
                 {event.feedback === 'approved'
                   ? '✓ אושר ע"י המפקחת — האירוע נרשם בלוג ובלולאת השיפור.'
                   : '✗ נדחה — המודל ילמד שזיהוי דומה הוא False Positive.'}
+                {event.feedbackNote && (
+                  <div style={{ marginTop: 6, fontStyle: 'italic', opacity: 0.9 }}>
+                    "{event.feedbackNote}"
+                  </div>
+                )}
                 <div style={{ fontSize: 11, marginTop: 4, opacity: 0.8 }}>
                   זמן החלטה: {fmt(event.feedbackAt)}
                 </div>
               </div>
             ) : (
-              <div className="feedback-bar">
-                <button
-                  className="approve"
-                  disabled={submitting || event.stage !== 'alerted'}
-                  onClick={() => handleFeedback('approved')}
-                  title={event.stage !== 'alerted' ? 'ממתין להשלמת ניתוח AI' : ''}
-                >
-                  ✓ אישור
-                </button>
-                <button
-                  className="reject"
-                  disabled={submitting || event.stage !== 'alerted'}
-                  onClick={() => handleFeedback('rejected')}
-                >
-                  ✗ דחייה
-                </button>
-              </div>
+              <>
+                {event.stage === 'alerted' && (
+                  <textarea
+                    className="feedback-note"
+                    placeholder="הערה (אופציונלי) — תיאור, הקשר, או הנחיה לצוות..."
+                    value={note}
+                    onChange={e => setNote(e.target.value)}
+                    disabled={submitting}
+                    rows={3}
+                  />
+                )}
+                <div className="feedback-bar">
+                  <button
+                    className="approve"
+                    disabled={submitting || event.stage !== 'alerted'}
+                    onClick={() => handleFeedback('approved')}
+                    title={event.stage !== 'alerted' ? 'ממתין להשלמת ניתוח AI' : ''}
+                  >
+                    ✓ אישור
+                  </button>
+                  <button
+                    className="reject"
+                    disabled={submitting || event.stage !== 'alerted'}
+                    onClick={() => handleFeedback('rejected')}
+                  >
+                    ✗ דחייה
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </div>

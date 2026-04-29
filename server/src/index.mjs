@@ -2,10 +2,10 @@
 
 import cors from 'cors';
 import express from 'express';
-import { CAMERAS, EVENT_TYPES, KINDERGARTEN } from './data.mjs';
+import { ALL_CAMERAS, CAMERAS, EVENT_TYPES, KINDERGARTENS, KINDERGARTEN } from './data.mjs';
 import { renderFrame } from './frames.mjs';
-import { getActiveEventOnCamera, getStartedAt, getWhatsApps, startSimulator } from './simulator.mjs';
-import { getCameraStatus, getEvent, listEvents, subscribe, updateEvent } from './store.mjs';
+import { getActiveEventOnCamera, getStartedAt, getWhatsApps, resetSimulator, startSimulator } from './simulator.mjs';
+import { getCameraStatus, getEvent, listEvents, resetStore, subscribe, updateEvent } from './store.mjs';
 
 const app = express();
 app.use(cors());
@@ -17,12 +17,19 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, uptimeSec: Math.floor((Date.now() - getStartedAt()) / 1000) });
 });
 
+app.get('/api/kindergartens', (_req, res) => {
+  res.json(KINDERGARTENS);
+});
+
+// Legacy single-kindergarten endpoint (kept for backward compat)
 app.get('/api/kindergarten', (_req, res) => {
   res.json(KINDERGARTEN);
 });
 
-app.get('/api/cameras', (_req, res) => {
-  res.json(CAMERAS.map(c => ({
+app.get('/api/cameras', (req, res) => {
+  const kg = req.query.kg || '042';
+  const cameras = ALL_CAMERAS.filter(c => c.kindergartenId === kg);
+  res.json(cameras.map(c => ({
     ...c,
     status: getCameraStatus(c.id),
   })));
@@ -32,8 +39,12 @@ app.get('/api/event-types', (_req, res) => {
   res.json(Object.values(EVENT_TYPES));
 });
 
-app.get('/api/events', (_req, res) => {
-  res.json(listEvents());
+app.get('/api/events', (req, res) => {
+  const kg = req.query.kg;
+  const allEvents = listEvents();
+  if (!kg) return res.json(allEvents);
+  const kgCameraIds = new Set(ALL_CAMERAS.filter(c => c.kindergartenId === kg).map(c => c.id));
+  res.json(allEvents.filter(e => kgCameraIds.has(e.cameraId)));
 });
 
 app.get('/api/events/:id', (req, res) => {
@@ -58,6 +69,12 @@ app.post('/api/events/:id/feedback', (req, res) => {
 
 app.get('/api/whatsapp', (_req, res) => {
   res.json(getWhatsApps());
+});
+
+app.post('/api/reset', (_req, res) => {
+  resetStore();
+  resetSimulator();
+  res.json({ ok: true, startedAt: getStartedAt() });
 });
 
 // Mock Nx Witness thumbnail endpoint. In production this would proxy to:
@@ -100,6 +117,6 @@ app.get('/api/stream', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`[server] AI Safety Monitoring API listening on http://localhost:${PORT}`);
-  console.log(`[server] kindergarten=${KINDERGARTEN.name} cameras=${CAMERAS.length}`);
+  console.log(`[server] kindergartens=${KINDERGARTENS.length} cameras=${ALL_CAMERAS.length}`);
   startSimulator();
 });

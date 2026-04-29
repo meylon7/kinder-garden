@@ -23,11 +23,17 @@ export function CameraGrid({ cameras, events, onCameraClick }: Props) {
     if (!latestByCamera.has(e.cameraId)) latestByCamera.set(e.cameraId, e);
   }
 
+  const online = cameras.filter(c => !c.offline);
+  const offline = cameras.filter(c => c.offline);
+
   return (
     <section className="camera-section">
-      <h2>מצלמות חיות · 8 / 8</h2>
+      <h2>
+        מצלמות · {online.length} פעילות
+        {offline.length > 0 && <span className="offline-count"> · {offline.length} כבויות</span>}
+      </h2>
       <div className="camera-grid">
-        {cameras.map(cam => {
+        {online.map(cam => {
           const evt = latestByCamera.get(cam.id);
           const cls = evt
             ? evt.stage === 'alerted'
@@ -62,6 +68,22 @@ export function CameraGrid({ cameras, events, onCameraClick }: Props) {
             </div>
           );
         })}
+        {offline.map(cam => (
+          <div
+            key={cam.id}
+            className="camera-card offline"
+            title={`${cam.name} — מנותקת`}
+          >
+            <div className="camera-thumb camera-offline-overlay">
+              <span>📷</span>
+              <span>מנותקת</span>
+            </div>
+            <div className="camera-meta">
+              <span>{cam.id} · {cam.name}</span>
+              <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>אין חיבור</span>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

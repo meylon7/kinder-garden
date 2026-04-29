@@ -4,6 +4,13 @@ const subscribers = new Set();
 const events = []; // newest first
 let counter = 4820; // EVT counter starts here so first ID = EVT-2026-04821 (matches SPEC §6.1)
 
+export function resetStore() {
+  events.splice(0);
+  counter = 4820;
+  cameraStatus.clear();
+  emit({ kind: 'reset' });
+}
+
 export function nextEventNumber() {
   counter += 1;
   return counter;

@@ -5,9 +5,10 @@ interface Props {
   cameras: Camera[];
   events: SafetyEvent[];
   connected: boolean;
+  onReset: () => void;
 }
 
-export function Header({ kindergarten, cameras, events, connected }: Props) {
+export function Header({ kindergarten, cameras, events, connected, onReset }: Props) {
   const openAlerts = events.filter(e => e.stage === 'alerted' && !e.feedback).length;
   const inProgress = events.filter(e => e.stage === 'detected' || e.stage === 'analyzing').length;
   const handled = events.filter(e => e.feedback).length;
@@ -26,6 +27,11 @@ export function Header({ kindergarten, cameras, events, connected }: Props) {
             </span>
           </div>
         </div>
+      </div>
+      <div className="header-actions">
+        <button className="reset-btn" onClick={onReset} title="איפוס מערכת">
+          ↺ איפוס מצגת
+        </button>
       </div>
       <div className="app-stats">
         <div className="stat alert">

@@ -1,21 +1,46 @@
-// Static demo data — 1 kindergarten, 8 cameras, 3 detection types.
+// Static demo data — 8 kindergartens, 8 cameras each, 3 detection types.
 // Matches PoC scope from SPEC.md §10.
 
-export const KINDERGARTEN = {
-  id: '042',
-  name: 'גן דבורה',
-};
-
-export const CAMERAS = [
-  { id: 'CAM01', name: 'חדר אוכל',     scene: 'dining',   bg: '#FEF3C7' },
-  { id: 'CAM02', name: 'חצר משחקים',   scene: 'yard',     bg: '#DBEAFE' },
-  { id: 'CAM03', name: 'חדר משחקים',   scene: 'playroom', bg: '#FCE7F3' },
-  { id: 'CAM04', name: 'כיתה א',       scene: 'class',    bg: '#D1FAE5' },
-  { id: 'CAM05', name: 'כיתה ב',       scene: 'class',    bg: '#EDE9FE' },
-  { id: 'CAM06', name: 'מסדרון',       scene: 'corridor', bg: '#E5E7EB' },
-  { id: 'CAM07', name: 'פינת קריאה',   scene: 'reading',  bg: '#FED7AA' },
-  { id: 'CAM08', name: 'כניסה',        scene: 'entrance', bg: '#CFFAFE' },
+export const KINDERGARTENS = [
+  { id: '042', name: 'גן דבורה' },
+  { id: '043', name: 'גן עמית' },
+  { id: '044', name: 'גן יונתן' },
+  { id: '045', name: 'גן מירב' },
+  { id: '046', name: 'גן טל' },
+  { id: '047', name: 'גן שרית' },
+  { id: '048', name: 'גן נועה' },
+  { id: '049', name: 'גן ארבל' },
 ];
+
+// Backward compat — simulator references KINDERGARTEN (singular)
+export const KINDERGARTEN = KINDERGARTENS[0];
+
+// Camera templates shared across all kindergartens
+const CAMERA_TEMPLATES = [
+  { suffix: 'CAM01', name: 'חדר אוכל',    scene: 'dining',   bg: '#FEF3C7' },
+  { suffix: 'CAM02', name: 'חצר משחקים', scene: 'yard',     bg: '#DBEAFE' },
+  { suffix: 'CAM03', name: 'חדר משחקים', scene: 'playroom', bg: '#FCE7F3' },
+  { suffix: 'CAM04', name: 'כיתה א',      scene: 'class',    bg: '#D1FAE5' },
+  { suffix: 'CAM05', name: 'כיתה ב',      scene: 'class',    bg: '#EDE9FE' },
+  { suffix: 'CAM06', name: 'מסדרון',      scene: 'corridor', bg: '#E5E7EB', offline: true },
+  { suffix: 'CAM07', name: 'פינת קריאה',  scene: 'reading',  bg: '#FED7AA' },
+  { suffix: 'CAM08', name: 'כניסה',       scene: 'entrance', bg: '#CFFAFE', offline: true },
+];
+
+// All cameras across all kindergartens
+export const ALL_CAMERAS = KINDERGARTENS.flatMap(kg =>
+  CAMERA_TEMPLATES.map(t => ({
+    id: kg.id === '042' ? t.suffix : `${kg.id}-${t.suffix}`,
+    name: t.name,
+    scene: t.scene,
+    bg: t.bg,
+    offline: t.offline || false,
+    kindergartenId: kg.id,
+  }))
+);
+
+// Backward compat — simulator uses CAMERAS (gn 042 only)
+export const CAMERAS = ALL_CAMERAS.filter(c => c.kindergartenId === '042');
 
 // 3 detection types per PoC scope.
 export const EVENT_TYPES = {

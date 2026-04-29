@@ -38,6 +38,8 @@ export interface Camera {
   name: string;
   scene: string;
   bg: string;
+  offline?: boolean;
+  kindergartenId?: string;
   status?: CameraStatus;
 }
 
@@ -58,4 +60,5 @@ export type StreamMessage =
   | { kind: 'hello'; startedAt: number }
   | { kind: 'event:new'; event: SafetyEvent }
   | { kind: 'event:update'; event: SafetyEvent }
-  | { kind: 'camera:status'; cameraId: string; status: CameraStatus };
+  | { kind: 'camera:status'; cameraId: string; status: CameraStatus }
+  | { kind: 'reset' };
