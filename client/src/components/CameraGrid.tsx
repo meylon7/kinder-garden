@@ -52,11 +52,21 @@ export function CameraGrid({ cameras, events, onCameraClick }: Props) {
               onClick={() => onCameraClick(cam.id)}
               title={cam.name}
             >
-              <img
-                className="camera-thumb"
-                src={thumbnailUrl(cam.id, tick)}
-                alt={cam.name}
-              />
+              <div className="camera-thumb-wrap">
+                <img
+                  className="camera-thumb"
+                  src={thumbnailUrl(cam.id, tick)}
+                  alt={cam.name}
+                />
+                {evt && (
+                  <div
+                    className={`detection-overlay stage-${evt.stage}`}
+                    data-type={evt.typeId}
+                  >
+                    <span className="detection-label">{evt.typeLabel}</span>
+                  </div>
+                )}
+              </div>
               <div className="camera-meta">
                 <span>{cam.id} · {cam.name}</span>
                 <span className="pipeline" title="מצב AI: L1 / L2 / Alert">

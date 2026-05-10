@@ -22,3 +22,8 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# real video clips & extracted frames (provided locally, not committed)
+server/videos/
+server/frames/
+client/src/video_sample/

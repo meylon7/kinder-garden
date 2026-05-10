@@ -38,6 +38,17 @@ export function listEvents() {
   return events;
 }
 
+// Most-recent event on a given camera that is still "open" for review
+// (not yet alerted-and-given-feedback). Mirrors the client-side filter in
+// CameraGrid.tsx so the thumbnail endpoint can keep serving a real video
+// frame for as long as the user can interact with the alert.
+export function getCurrentReviewableEvent(cameraId) {
+  return events.find(e =>
+    e.cameraId === cameraId &&
+    !(e.stage === 'alerted' && e.feedback)
+  ) || null;
+}
+
 export function subscribe(send) {
   subscribers.add(send);
   return () => subscribers.delete(send);

@@ -5,7 +5,8 @@ import express from 'express';
 import { ALL_CAMERAS, CAMERAS, EVENT_TYPES, KINDERGARTENS, KINDERGARTEN } from './data.mjs';
 import { renderFrame } from './frames.mjs';
 import { getActiveEventOnCamera, getStartedAt, getWhatsApps, resetSimulator, startSimulator } from './simulator.mjs';
-import { getCameraStatus, getEvent, listEvents, resetStore, subscribe, updateEvent } from './store.mjs';
+import { getCameraStatus, getCurrentReviewableEvent, getEvent, listEvents, resetStore, subscribe, updateEvent } from './store.mjs';
+import { FRAME_INTERVAL_SEC, getCameraFrames } from './videos.mjs';
 
 const app = express();
 app.use(cors());
@@ -79,9 +80,34 @@ app.post('/api/reset', (_req, res) => {
 
 // Mock Nx Witness thumbnail endpoint. In production this would proxy to:
 //   GET http://nx-server/ec2/cameraThumbnail?cameraId=...&time=latest
+//
+// Every online camera plays a real video clip on a loop (driven by server
+// uptime). When an event is open for review on the camera, the clip rewinds
+// to frame 0 and plays through (clamped to its last frame) for the duration
+// of the review. After feedback the camera returns to the idle loop. If no
+// clip is provided for a camera, falls back to the SVG renderer.
 app.get('/api/cameras/:id/thumbnail', (req, res) => {
   const camera = CAMERAS.find(c => c.id === req.params.id);
   if (!camera) return res.status(404).send('camera not found');
+
+  const frames = getCameraFrames(camera.id);
+  if (frames.length > 0) {
+    const reviewable = getCurrentReviewableEvent(camera.id);
+    let idx;
+    if (reviewable) {
+      idx = Math.min(
+        frames.length - 1,
+        Math.floor((Date.now() - reviewable.detectedAt) / (FRAME_INTERVAL_SEC * 1000))
+      );
+    } else {
+      const elapsedFrames = Math.floor((Date.now() - getStartedAt()) / (FRAME_INTERVAL_SEC * 1000));
+      idx = ((elapsedFrames % frames.length) + frames.length) % frames.length;
+    }
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'no-store');
+    return res.sendFile(frames[idx]);
+  }
+
   const tickSec = Math.floor((Date.now() - getStartedAt()) / 1000);
   const svg = renderFrame({
     camera,
