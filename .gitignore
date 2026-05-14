@@ -23,7 +23,8 @@ Thumbs.db
 .env.local
 .env.*.local
 
-# real video clips & extracted frames (provided locally, not committed)
+# client/src/video_sample/ IS committed — it's the demo's source of truth.
+# server/videos/ + server/frames/ are regenerated from it by
+# `npm run postinstall` (distribute-clips + extract-frames).
 server/videos/
 server/frames/
-client/src/video_sample/

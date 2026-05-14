@@ -7,8 +7,9 @@
   "scripts": {
     "dev": "node --watch src/index.mjs",
     "start": "node src/index.mjs",
+    "distribute-clips": "node scripts/distribute-clips.mjs",
     "extract-frames": "node scripts/extract-frames.mjs",
-    "postinstall": "node scripts/extract-frames.mjs"
+    "postinstall": "node scripts/distribute-clips.mjs && node scripts/extract-frames.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
