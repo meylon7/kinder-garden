@@ -8,6 +8,7 @@ export interface SafetyEvent {
   id: string;
   cameraId: string;
   cameraName: string;
+  kindergartenId: string;
   typeId: string;
   typeLabel: string;
   severity: Severity;

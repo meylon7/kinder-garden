@@ -13,33 +13,37 @@ export default function App() {
   const [kindergartens, setKindergartens] = useState<Kindergarten[]>([]);
   const [activeKgId, setActiveKgId] = useState<string>(DEFAULT_KG);
   const [cameras, setCameras] = useState<Camera[]>([]);
-  const [events, setEvents] = useState<SafetyEvent[]>([]);
+  // allEvents holds every event from every KG — used by the tab badges so the
+  // supervisor sees an alert dot on a KG they aren't currently viewing.
+  // The CameraGrid / AlertsPanel still see the active-KG slice.
+  const [allEvents, setAllEvents] = useState<SafetyEvent[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
 
-  // Keep a ref to active cameras so SSE handler can filter without stale closure
+  // Keep a ref to active cameras so SSE camera-status updates can filter
+  // without stale closure (cameras shown depend on the active KG).
   const activeCameraIds = useRef<Set<string>>(new Set());
   useEffect(() => {
     activeCameraIds.current = new Set(cameras.map(c => c.id));
   }, [cameras]);
 
-  // Initial fetch: kindergartens list
+  // Initial fetch: kindergartens list + ALL events (so the tab dots can light
+  // up immediately if the server has events queued for any KG).
   useEffect(() => {
     fetchKindergartens().then(setKindergartens).catch(err => console.error('kg fetch failed', err));
+    fetchEvents().then(setAllEvents).catch(err => console.error('events fetch failed', err));
   }, []);
 
-  // Fetch cameras + events when active kindergarten changes
+  // When the user switches KG tabs we re-fetch cameras for that KG. Events are
+  // already global in allEvents so we don't refetch them.
   useEffect(() => {
-    Promise.all([fetchCameras(activeKgId), fetchEvents(activeKgId)])
-      .then(([cams, evts]) => {
-        setCameras(cams);
-        setEvents(evts);
-        setSelectedId(null);
-      })
-      .catch(err => console.error('kg data fetch failed', err));
+    fetchCameras(activeKgId)
+      .then(cams => { setCameras(cams); setSelectedId(null); })
+      .catch(err => console.error('cameras fetch failed', err));
   }, [activeKgId]);
 
-  // SSE stream
+  // SSE stream — keep ALL events; only filter camera-status updates by the
+  // currently displayed cameras (irrelevant statuses would be wasted state).
   useEffect(() => {
     const es = new EventSource('/api/stream');
     es.onopen = () => setConnected(true);
@@ -47,24 +51,29 @@ export default function App() {
     es.onmessage = (msg) => {
       const data = JSON.parse(msg.data) as StreamMessage;
       if (data.kind === 'event:new') {
-        if (!activeCameraIds.current.has(data.event.cameraId)) return;
-        setEvents(prev => [data.event, ...prev.filter(e => e.id !== data.event.id)]);
+        setAllEvents(prev => [data.event, ...prev.filter(e => e.id !== data.event.id)]);
       } else if (data.kind === 'event:update') {
-        if (!activeCameraIds.current.has(data.event.cameraId)) return;
-        setEvents(prev => prev.map(e => e.id === data.event.id ? data.event : e));
+        setAllEvents(prev => prev.map(e => e.id === data.event.id ? data.event : e));
       } else if (data.kind === 'camera:status') {
         if (!activeCameraIds.current.has(data.cameraId)) return;
         setCameras(prev => prev.map(c =>
           c.id === data.cameraId ? { ...c, status: data.status } : c
         ));
       } else if (data.kind === 'reset') {
-        setEvents([]);
+        setAllEvents([]);
         setSelectedId(null);
         setCameras(prev => prev.map(c => ({ ...c, status: { layer1Active: false, layer2Active: false } })));
       }
     };
     return () => es.close();
   }, []);
+
+  // Events visible in the camera grid / alerts panel: only those belonging to
+  // the active KG (so the dashboard still feels like a single-KG view).
+  const events = useMemo(
+    () => allEvents.filter(e => e.kindergartenId === activeKgId),
+    [allEvents, activeKgId]
+  );
 
   const activeKindergarten = useMemo(
     () => kindergartens.find(k => k.id === activeKgId) || null,
@@ -99,7 +108,7 @@ export default function App() {
       <KindergartenTabs
         kindergartens={kindergartens}
         activeId={activeKgId}
-        events={events}
+        events={allEvents}
         onSelect={setActiveKgId}
       />
       <div className="app-layout">
@@ -114,7 +123,7 @@ export default function App() {
         <AlertDetail
           event={selectedEvent}
           onClose={() => setSelectedId(null)}
-          onUpdate={(evt) => setEvents(prev => prev.map(e => e.id === evt.id ? evt : e))}
+          onUpdate={(evt) => setAllEvents(prev => prev.map(e => e.id === evt.id ? evt : e))}
         />
       )}
     </>

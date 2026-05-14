@@ -2,7 +2,7 @@
 
 import cors from 'cors';
 import express from 'express';
-import { ALL_CAMERAS, CAMERAS, EVENT_TYPES, KINDERGARTENS, KINDERGARTEN } from './data.mjs';
+import { ALL_CAMERAS, EVENT_TYPES, KINDERGARTENS, KINDERGARTEN } from './data.mjs';
 import { renderFrame } from './frames.mjs';
 import { getActiveEventOnCamera, getStartedAt, getWhatsApps, resetSimulator, startSimulator } from './simulator.mjs';
 import { getCameraStatus, getCurrentReviewableEvent, getEvent, listEvents, resetStore, subscribe, updateEvent } from './store.mjs';
@@ -87,7 +87,7 @@ app.post('/api/reset', (_req, res) => {
 // of the review. After feedback the camera returns to the idle loop. If no
 // clip is provided for a camera, falls back to the SVG renderer.
 app.get('/api/cameras/:id/thumbnail', (req, res) => {
-  const camera = CAMERAS.find(c => c.id === req.params.id);
+  const camera = ALL_CAMERAS.find(c => c.id === req.params.id);
   if (!camera) return res.status(404).send('camera not found');
 
   const frames = getCameraFrames(camera.id);

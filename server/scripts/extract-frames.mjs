@@ -19,10 +19,12 @@ const FRAMES_DIR = join(SERVER_ROOT, 'frames');
 const FRAME_INTERVAL_SEC = 2;
 const JPEG_QUALITY = 4; // 2 (best) – 31 (worst)
 
-// camNN.mp4 (lowercase) ↔ CAMNN folder (uppercase)
+// camNN.mp4              ↔ CAMNN folder         (KG-042, the legacy KG)
+// <KG>-camNN.mp4         ↔ <KG>-CAMNN folder    (any other KG)
 function cameraIdFromFilename(filename) {
-  const m = /^cam(\d{2})\.mp4$/i.exec(filename);
-  return m ? `CAM${m[1]}` : null;
+  const m = /^(?:(\d{3})-)?cam(\d{2})\.mp4$/i.exec(filename);
+  if (!m) return null;
+  return m[1] ? `${m[1]}-CAM${m[2]}` : `CAM${m[2]}`;
 }
 
 async function loadFfmpegPath() {
@@ -83,7 +85,7 @@ async function main() {
   for (const file of files) {
     const cameraId = cameraIdFromFilename(file);
     if (!cameraId) {
-      console.warn(`[extract-frames] skipping ${file} — expected camNN.mp4 (e.g. cam03.mp4).`);
+      console.warn(`[extract-frames] skipping ${file} — expected camNN.mp4 or KGG-camNN.mp4 (e.g. cam03.mp4, 047-cam02.mp4).`);
       continue;
     }
     const inPath = join(VIDEOS_DIR, file);

@@ -2,7 +2,7 @@
 // through the AI pipeline stages, emits SSE updates, and finally fires a
 // "WhatsApp" mock message.
 
-import { CAMERAS, EVENT_SCHEDULE, EVENT_TYPES, KINDERGARTEN, PIPELINE_TIMING, nextEventId } from './data.mjs';
+import { ALL_CAMERAS, EVENT_SCHEDULE, EVENT_TYPES, KINDERGARTENS, PIPELINE_TIMING, nextEventId } from './data.mjs';
 import { addEvent, nextEventNumber, setCameraStatus, updateEvent } from './store.mjs';
 import { mulberry32, hashSeed } from './prng.mjs';
 
@@ -23,7 +23,8 @@ export function getWhatsApps() {
 }
 
 function dispatchWhatsApp(evt) {
-  const camera = CAMERAS.find(c => c.id === evt.cameraId);
+  const camera = ALL_CAMERAS.find(c => c.id === evt.cameraId);
+  const kg = KINDERGARTENS.find(k => k.id === camera.kindergartenId);
   const evtType = EVENT_TYPES[evt.typeId];
   const time = new Date(evt.detectedAt).toLocaleTimeString('he-IL', { hour12: false });
   const msg = {
@@ -33,7 +34,7 @@ function dispatchWhatsApp(evt) {
     sentAt: Date.now(),
     body: [
       '⚠ התראת בטיחות',
-      `גן: ${KINDERGARTEN.name}`,
+      `גן: ${kg.name}`,
       `מצלמה: ${camera.name}`,
       `אירוע: ${evtType.label}`,
       `זמן: ${time}`,
@@ -47,7 +48,11 @@ function dispatchWhatsApp(evt) {
 
 function startScheduledEvent(scheduled) {
   const evtType = EVENT_TYPES[scheduled.typeId];
-  const camera = CAMERAS.find(c => c.id === scheduled.cameraId);
+  const camera = ALL_CAMERAS.find(c => c.id === scheduled.cameraId);
+  if (!camera) {
+    console.warn(`[simulator] scheduled event for unknown camera ${scheduled.cameraId} — skipping`);
+    return;
+  }
   const idNum = nextEventNumber();
   const id = nextEventId(new Date().getFullYear(), idNum);
 
@@ -60,6 +65,7 @@ function startScheduledEvent(scheduled) {
     id,
     cameraId: camera.id,
     cameraName: camera.name,
+    kindergartenId: camera.kindergartenId,
     typeId: evtType.id,
     typeLabel: evtType.label,
     severity: evtType.severity,

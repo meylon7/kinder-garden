@@ -81,6 +81,10 @@ body {
   border-bottom-color: var(--accent);
   font-weight: 600;
 }
+.kg-tab.has-alerts:not(.active) {
+  color: var(--text);
+  font-weight: 600;
+}
 .kg-tab-alert-dot {
   position: absolute;
   top: 8px;
