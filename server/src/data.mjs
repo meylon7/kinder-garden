@@ -39,7 +39,8 @@ export const ALL_CAMERAS = KINDERGARTENS.flatMap(kg =>
   }))
 );
 
-// Backward compat — simulator uses CAMERAS (gn 042 only)
+// Legacy alias for KG-042 — kept so older code paths keep compiling.
+// New code should reach for ALL_CAMERAS so multi-KG simulation works.
 export const CAMERAS = ALL_CAMERAS.filter(c => c.kindergartenId === '042');
 
 // 3 detection types per PoC scope.
@@ -68,16 +69,22 @@ export const EVENT_TYPES = {
 };
 
 // Pre-scheduled deterministic event timeline (seconds since server start).
-// In production, events come from real cameras. For the demo we replay this script.
+// In production, events come from real cameras. For the demo we replay this
+// script — one event per kindergarten, spaced ~25-30 s apart so the
+// supervisor has time to switch KG tabs and watch each one play through.
+//
+// The cameraId on each row must match a clip in server/videos/ so the
+// dashboard shows the real recorded incident (with frames the customer
+// recognises) when the event fires.
 export const EVENT_SCHEDULE = [
-  { atSec: 12,  cameraId: 'CAM03', typeId: 'ARM_GRAB',  baseConfidence: 0.78 },
-  { atSec: 48,  cameraId: 'CAM04', typeId: 'PHONE_USE', baseConfidence: 0.86 },
-  { atSec: 95,  cameraId: 'CAM02', typeId: 'FALL',      baseConfidence: 0.91 },
-  { atSec: 150, cameraId: 'CAM01', typeId: 'ARM_GRAB',  baseConfidence: 0.72 },
-  { atSec: 210, cameraId: 'CAM07', typeId: 'PHONE_USE', baseConfidence: 0.81 },
-  { atSec: 280, cameraId: 'CAM05', typeId: 'FALL',      baseConfidence: 0.88 },
-  { atSec: 350, cameraId: 'CAM03', typeId: 'PHONE_USE', baseConfidence: 0.69 },
-  { atSec: 420, cameraId: 'CAM02', typeId: 'ARM_GRAB',  baseConfidence: 0.83 },
+  { atSec:   8, cameraId: 'CAM03',     typeId: 'ARM_GRAB',  baseConfidence: 0.84 }, // גן דבורה
+  { atSec:  35, cameraId: '043-CAM03', typeId: 'ARM_GRAB',  baseConfidence: 0.79 }, // גן עמית
+  { atSec:  62, cameraId: '044-CAM03', typeId: 'ARM_GRAB',  baseConfidence: 0.87 }, // גן יונתן
+  { atSec:  90, cameraId: '045-CAM03', typeId: 'ARM_GRAB',  baseConfidence: 0.82 }, // גן מירב
+  { atSec: 120, cameraId: '046-CAM03', typeId: 'ARM_GRAB',  baseConfidence: 0.81 }, // גן טל
+  { atSec: 150, cameraId: '047-CAM02', typeId: 'FALL',      baseConfidence: 0.88 }, // גן שרית
+  { atSec: 180, cameraId: '048-CAM02', typeId: 'PHONE_USE', baseConfidence: 0.74 }, // גן נועה
+  { atSec: 210, cameraId: '049-CAM03', typeId: 'ARM_GRAB',  baseConfidence: 0.85 }, // גן ארבל
 ];
 
 // Compressed pipeline timing for demo purposes (real spec: 5–15s + 20–40s).

@@ -62,16 +62,6 @@ function phoneIcon(x, y) {
   `;
 }
 
-function detectionBox(x, y, w, h, label, color = '#EF4444') {
-  return `
-    <g>
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${color}" stroke-width="3" stroke-dasharray="6 4" />
-      <rect x="${x}" y="${y - 22}" width="${label.length * 9 + 16}" height="22" fill="${color}" />
-      <text x="${x + 8}" y="${y - 6}" fill="white" font-family="sans-serif" font-size="13" font-weight="bold">${label}</text>
-    </g>
-  `;
-}
-
 function timestamp(date) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
@@ -95,23 +85,19 @@ export function renderFrame({ camera, tickSec, activeEvent, now }) {
 
   let adultAction = 'idle';
   let childAction = 'idle';
-  let overlay = '';
   let extras = '';
 
+  // Stick-figure poses still react to the active event (so the SVG fallback
+  // still looks alive). The colored detection box itself is drawn by the
+  // client as a CSS overlay so it works on top of real video JPEGs too.
   if (activeEvent) {
     const t = activeEvent.typeId;
     if (t === 'ARM_GRAB') {
       adultAction = 'reach';
-      const boxColor = activeEvent.stage === 'confirmed' || activeEvent.stage === 'alerted' ? '#DC2626' : '#F59E0B';
-      overlay = detectionBox(adultX - 60, adultY - 20, 140, 110, 'אחיזה?', boxColor);
     } else if (t === 'FALL') {
       childAction = 'fall';
-      const boxColor = activeEvent.stage === 'confirmed' || activeEvent.stage === 'alerted' ? '#DC2626' : '#F59E0B';
-      overlay = detectionBox(childX - 50, childY - 10, 130, 110, 'נפילה?', boxColor);
     } else if (t === 'PHONE_USE') {
       extras += phoneIcon(adultX + 30, adultY + 30);
-      const boxColor = activeEvent.stage === 'confirmed' || activeEvent.stage === 'alerted' ? '#DC2626' : '#F59E0B';
-      overlay = detectionBox(adultX - 30, adultY - 25, 110, 100, 'טלפון?', boxColor);
     }
   }
 
@@ -133,7 +119,6 @@ export function renderFrame({ camera, tickSec, activeEvent, now }) {
     ${person(childX, childY, '#BE185D', childAction)}
     ${person(child2X, child2Y, '#92400E', 'idle')}
     ${extras}
-    ${overlay}
     <rect x="0" y="370" width="640" height="30" fill="#0F172A" opacity="0.85" />
     <text x="14" y="390" fill="#F1F5F9" font-family="monospace" font-size="14">${timestamp(now)}</text>
     <text x="626" y="390" text-anchor="end" fill="#F1F5F9" font-family="monospace" font-size="14">FPS 1 · 720p</text>

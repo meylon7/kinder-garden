@@ -78,7 +78,17 @@ export function AlertDetail({ event, onClose, onUpdate }: Props) {
 
         <div className="modal-grid">
           <div>
-            <img src={thumbnailUrl(event.cameraId, tick)} alt={event.cameraName} />
+            <div className="modal-thumb-wrap">
+              <img src={thumbnailUrl(event.cameraId, tick)} alt={event.cameraName} />
+              {!event.feedback && (
+                <div
+                  className={`detection-overlay stage-${event.stage}`}
+                  data-type={event.typeId}
+                >
+                  <span className="detection-label">{event.typeLabel}</span>
+                </div>
+              )}
+            </div>
             <div className="pipeline-trace">
               <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 6 }}>
                 ציר זמן · pipeline
